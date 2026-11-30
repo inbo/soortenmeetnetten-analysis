@@ -2811,7 +2811,7 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(NA, log(9))
+  y_limits     = c(-log(5), log(5))
 )
 ```
 
@@ -2821,7 +2821,7 @@ We visualiseren ook de verschillen tussen opeenvolgende jaren.
 plot_inla_effects(
   results   = consecutive_year_refits$nesten,
   threshold = c(min_threshold, max_threshold),
-  y_limits  = c(-log(NA), log(5))
+  y_limits  = c(-log(5), log(5))
 )
 ```
 
@@ -2831,7 +2831,7 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(4), log(4))
+  y_limits     = c(-log(3.5), log(3.5))
 )
 ```
 
@@ -2841,7 +2841,7 @@ plot_inla_effects(
   effect_label = "boscluster",
   ref_label    = "boscluster1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(2.1), log(2.1))
+  y_limits     = c(-log(2), log(2))
 )
 ```
 

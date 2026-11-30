@@ -113,30 +113,37 @@ prepare_slope_plot_data <- function(slope_df, total_label = "") {
 }
 
 
-#' Plot INLA Fixed Effects with Optional Horizontal Layout and Faceting
+#' Plot INLA Fixed Effects in INBO Classification Glyph Style
 #'
 #' @param results A \code{data.frame}/\code{tibble} of INLA estimates, consecutive
-#'   contrasts, or annual slopes, or a pre-formatted list.
+#'   contrasts, or annual slopes, or a pre-formatted list containing an \code{effect}
+#'   column with Dutch or English classification labels.
 #' @param effect_label Character prefix of the target effect (for standard summaries).
 #' @param ref_label Character or numeric reference level label (for standard summaries).
 #' @param threshold Numeric vector of length 2 defining the lower and upper bounds
-#'   for effect classification.
-#' @param point_size Point size for estimates and reference marker (default \code{8}).
-#' @param text_size Font size for the "R" glyph (default \code{4}).
+#'   for effect classification on the log scale.
+#' @param point_size Point size for estimates and reference marker (default \code{7}).
+#' @param bar_size Linewidth of the credible interval bar (default \code{10}).
+#' @param text_size Font size for the classification symbol and "R" glyph (default \code{4}).
 #' @param y_limits Numeric vector of length 2 setting the effect-axis log-scale limits.
 #' @param horizontal Logical; if \code{TRUE}, plots error bars horizontally using
 #'   \code{coord_flip()} and reverses category order top-to-bottom (default \code{FALSE}).
+#' @param show_legend Logical; whether to display the color legend mapping symbols
+#'   to Dutch effect descriptions (default \code{TRUE}).
 #'
-#' @return A \code{ggplot} object.
+#' @return A \code{ggplot} object styled with the active \pkg{INBOtheme} layout.
+
 plot_inla_effects <- function(
-    results,
-    effect_label = NULL,
-    ref_label    = NULL,
-    threshold    = c(log(0.75), log(1.33)),
-    point_size   = 8,
-    text_size    = 4,
-    y_limits     = c(NA, NA),
-    horizontal   = FALSE
+  results,
+  effect_label = NULL,
+  ref_label    = NULL,
+  threshold    = c(log(0.75), log(1.33)),
+  point_size   = 7,
+  bar_size     = 10,
+  text_size    = 4,
+  y_limits     = c(NA, NA),
+  horizontal   = FALSE,
+  show_legend  = TRUE
 ) {
   # 1. Normalize input structure
   if (is.data.frame(results)) {
@@ -160,6 +167,60 @@ plot_inla_effects <- function(
     stop("'results' must be either a data.frame or a list containing $plot_data and $ref_data.")
   }
   
+  # 2. Map Dutch (and English) effect labels to effectclass symbols & INBO palette
+  nl_levels <- c(
+    "sterke toename",
+    "toename",
+    "matige toename",
+    "stabiel",
+    "matige afname",
+    "afname",
+    "sterke afname",
+    "mogelijke toename",
+    "mogelijke afname",
+    "onbekend"
+  )
+  
+  en_to_nl <- c(
+    "strong increase"    = "sterke toename",
+    "increase"           = "toename",
+    "moderate increase"  = "matige toename",
+    "stable"             = "stabiel",
+    "moderate decrease"  = "matige afname",
+    "decrease"           = "afname",
+    "strong decrease"    = "sterke afname",
+    "potential increase" = "mogelijke toename",
+    "potential decrease" = "mogelijke afname",
+    "unknown"            = "onbekend"
+  )
+  
+  symbol_lookup <- c(
+    "sterke toename"    = "++",
+    "toename"           = "+",
+    "matige toename"    = "+~",
+    "stabiel"           = "~",
+    "matige afname"     = "-~",
+    "afname"            = "-",
+    "sterke afname"     = "--",
+    "mogelijke toename" = "?+",
+    "mogelijke afname"  = "?-",
+    "onbekend"          = "?"
+  )
+  
+  # Traffic-light palette with INBO blue for stable ("~") and greys for unknown
+  klasse_colors <- stats::setNames(
+    c(rev(INBOtheme::traffic_palette(7)), "grey65", "grey35", "grey50"),
+    nl_levels
+  )
+  klasse_colors["stabiel"] <- INBOtheme::inbo_steun_blauw
+  
+  plot_data_results$plot_data <- plot_data_results$plot_data %>%
+    dplyr::mutate(
+      effect_nl = dplyr::recode(as.character(.data$effect), !!!en_to_nl),
+      effect_nl = factor(.data$effect_nl, levels = nl_levels),
+      klasse    = unname(symbol_lookup[as.character(.data$effect_nl)])
+    )
+  
   # Reverse factor order when horizontal so top row appears at the top
   if (horizontal) {
     lvls <- rev(levels(factor(plot_data_results$plot_data$label)))
@@ -171,7 +232,7 @@ plot_inla_effects <- function(
     }
   }
   
-  # 2. Scale definitions
+  # 3. Scale definitions
   index_breaks <- function() {
     neg_fractions   <- c(9/10, 4/5, 3/4, 2/3, 1/2, 1/3, 1/5)
     neg_breaks      <- log(sort(1 - neg_fractions))
@@ -202,25 +263,49 @@ plot_inla_effects <- function(
     )
   }
   
-  # 3. Base plot
+  # 4. Base plot (uses active INBOtheme layout—no theme_minimal() override)
   p <- ggplot2::ggplot(plot_data_results$plot_data, ggplot2::aes(x = .data$label)) +
-    stat_effect(
+    # Reference and threshold lines matching INBO report styling
+    ggplot2::geom_hline(yintercept = 0, linetype = 2, alpha = 0.8) +
+    ggplot2::geom_hline(yintercept = threshold[1], linetype = 3, alpha = 0.8) +
+    ggplot2::geom_hline(yintercept = threshold[2], linetype = 3, alpha = 0.8) +
+    # Wide semi-transparent credible interval bar
+    ggplot2::geom_errorbar(
       ggplot2::aes(
-        y    = .data[["0.5quant"]],
-        ymin = .data[["0.025quant"]],
-        ymax = .data[["0.975quant"]]
+        ymin   = .data[["0.025quant"]],
+        ymax   = .data[["0.975quant"]],
+        colour = .data$effect_nl
       ),
-      threshold = threshold,
-      size      = point_size
+      width     = 0,
+      linewidth = bar_size,
+      alpha     = 0.3
     ) +
+    # Large semi-transparent point at posterior median
+    ggplot2::geom_point(
+      ggplot2::aes(
+        y      = .data[["0.5quant"]],
+        colour = .data$effect_nl
+      ),
+      size  = point_size,
+      alpha = 0.6
+    ) +
+    # Classification symbol inside point
+    ggplot2::geom_text(
+      ggplot2::aes(
+        y     = .data[["0.5quant"]],
+        label = .data$klasse
+      ),
+      size        = text_size,
+      colour      = "black",
+      show.legend = FALSE
+    ) +
+    # Reference baseline glyph ("R") styled identically to INBO report
     ggplot2::geom_point(
       data        = plot_data_results$ref_data,
       ggplot2::aes(y = .data$mean),
-      shape       = 21,
       size        = point_size,
-      color       = "black",
-      fill        = "white",
-      stroke      = 1.1,
+      colour      = INBOtheme::inbo_steun_blauw,
+      alpha       = 0.6,
       show.legend = FALSE
     ) +
     ggplot2::geom_text(
@@ -228,15 +313,18 @@ plot_inla_effects <- function(
       ggplot2::aes(y = .data$mean),
       label       = "R",
       size        = text_size,
-      fontface    = "bold",
-      hjust       = 0.5,
-      vjust       = 0.5,
+      colour      = "black",
       show.legend = FALSE
+    ) +
+    ggplot2::scale_colour_manual(
+      values = klasse_colors,
+      labels = function(x) paste0(symbol_lookup[x], "  ", x),
+      drop   = TRUE
     ) +
     ggplot2::labs(
       y      = "Procentuele verandering",
       x      = "",
-      colour = "Effect classificatie"
+      colour = "Effectclassificatie"
     ) +
     ggplot2::scale_y_continuous(
       breaks       = index_breaks(),
@@ -249,10 +337,13 @@ plot_inla_effects <- function(
         labels = index_labels_rev(),
         name   = "Proportionele verandering"
       )
-    ) +
-    ggplot2::theme_minimal()
+    )
   
-  # 4. Orientation and faceting
+  if (!show_legend) {
+    p <- p + ggplot2::theme(legend.position = "none")
+  }
+  
+  # 5. Orientation and faceting
   if (horizontal) {
     p <- p +
       ggplot2::scale_x_discrete(position = "top") +
