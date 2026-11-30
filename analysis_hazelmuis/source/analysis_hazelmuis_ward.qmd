@@ -1953,10 +1953,10 @@ We selecteren de data als volgt:
 
 ```{r}
 nestbuizen_occupancy %>%
-    distinct(activiteit, aanwezig_algemeen, status_waarneming) %>%
-    filter(aanwezig_algemeen) %>%
-    arrange(aanwezig_algemeen, activiteit, status_waarneming) %>%
-    kable()
+  distinct(activiteit, aanwezig_algemeen, status_waarneming) %>%
+  filter(aanwezig_algemeen) %>%
+  arrange(aanwezig_algemeen, activiteit, status_waarneming) %>%
+  kable()
 ```
 
 ```{r}
