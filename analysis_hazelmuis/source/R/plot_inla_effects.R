@@ -56,6 +56,7 @@ prepare_plot_data <- function(summary_df, effect_label, ref_label) {
 #'   \item{plot_data}{A \code{tibble} with \code{label} ordered chronologically as a factor.}
 #'   \item{ref_data}{An empty zero-row \code{tibble} matching the structure expected by \code{\link{plot_inla_effects}}.}
 #' }
+
 prepare_consecutive_plot_data <- function(consecutive_df) {
   # Preserve chronological order of contrast labels on the x-axis
   plot_data <- consecutive_df %>%
@@ -128,8 +129,8 @@ prepare_slope_plot_data <- function(slope_df, total_label = "") {
 #' @param y_limits Numeric vector of length 2 setting the effect-axis log-scale limits.
 #' @param horizontal Logical; if \code{TRUE}, plots error bars horizontally using
 #'   \code{coord_flip()} and reverses category order top-to-bottom (default \code{FALSE}).
-#' @param show_legend Logical; whether to display the color legend mapping symbols
-#'   to Dutch effect descriptions (default \code{TRUE}).
+#' @param show_legend Logical; whether to display the color legend with symbols
+#'   drawn inside the legend circles (default \code{TRUE}).
 #'
 #' @return A \code{ggplot} object styled with the active \pkg{INBOtheme} layout.
 
@@ -214,6 +215,7 @@ plot_inla_effects <- function(
   )
   klasse_colors["stabiel"] <- INBOtheme::inbo_steun_blauw
   
+  # Create effect_nl and klasse columns on plot_data
   plot_data_results$plot_data <- plot_data_results$plot_data %>%
     dplyr::mutate(
       effect_nl = dplyr::recode(as.character(.data$effect), !!!en_to_nl),
@@ -230,6 +232,37 @@ plot_inla_effects <- function(
       plot_data_results$ref_data <- plot_data_results$ref_data %>%
         dplyr::mutate(label = factor(.data$label, levels = lvls))
     }
+  }
+  
+  # Reverse lookup from assigned legend key hex color to symbol
+  color_to_symbol <- stats::setNames(unname(symbol_lookup), unname(klasse_colors))
+  
+  # Custom legend key drawing BOTH the colored circle and the black symbol inside it
+  draw_key_glyph_circle <- function(data, params, size) {
+    sym <- color_to_symbol[data$colour]
+    if (is.na(sym)) sym <- ""
+    
+    grid::grobTree(
+      grid::pointsGrob(
+        x    = 0.5,
+        y    = 0.5,
+        pch  = 16,
+        size = grid::unit((data$size %||% point_size) * ggplot2::.pt, "pt"),
+        gp   = grid::gpar(
+          col   = data$colour,
+          alpha = data$alpha %||% 0.6
+        )
+      ),
+      grid::textGrob(
+        label = sym,
+        x     = 0.5,
+        y     = 0.5,
+        gp    = grid::gpar(
+          col      = "black",
+          fontsize = text_size * ggplot2::.pt
+        )
+      )
+    )
   }
   
   # 3. Scale definitions
@@ -269,27 +302,29 @@ plot_inla_effects <- function(
     ggplot2::geom_hline(yintercept = 0, linetype = 2, alpha = 0.8) +
     ggplot2::geom_hline(yintercept = threshold[1], linetype = 3, alpha = 0.8) +
     ggplot2::geom_hline(yintercept = threshold[2], linetype = 3, alpha = 0.8) +
-    # Wide semi-transparent credible interval bar
+    # Wide semi-transparent credible interval bar (excluded from legend)
     ggplot2::geom_errorbar(
       ggplot2::aes(
         ymin   = .data[["0.025quant"]],
         ymax   = .data[["0.975quant"]],
         colour = .data$effect_nl
       ),
-      width     = 0,
-      linewidth = bar_size,
-      alpha     = 0.3
+      width       = 0,
+      linewidth   = bar_size,
+      alpha       = 0.3,
+      show.legend = FALSE
     ) +
-    # Large semi-transparent point at posterior median
+    # Large semi-transparent point at posterior median + custom legend glyph
     ggplot2::geom_point(
       ggplot2::aes(
         y      = .data[["0.5quant"]],
         colour = .data$effect_nl
       ),
-      size  = point_size,
-      alpha = 0.6
+      size      = point_size,
+      alpha     = 0.6,
+      key_glyph = draw_key_glyph_circle
     ) +
-    # Classification symbol inside point
+    # Classification symbol inside point on plot
     ggplot2::geom_text(
       ggplot2::aes(
         y     = .data[["0.5quant"]],
@@ -304,8 +339,9 @@ plot_inla_effects <- function(
       data        = plot_data_results$ref_data,
       ggplot2::aes(y = .data$mean),
       size        = point_size,
-      colour      = INBOtheme::inbo_steun_blauw,
-      alpha       = 0.6,
+      shape       = 21,
+      fill        = "white",
+      alpha       = 1,
       show.legend = FALSE
     ) +
     ggplot2::geom_text(
@@ -318,7 +354,6 @@ plot_inla_effects <- function(
     ) +
     ggplot2::scale_colour_manual(
       values = klasse_colors,
-      labels = function(x) paste0(symbol_lookup[x], "  ", x),
       drop   = TRUE
     ) +
     ggplot2::labs(
@@ -337,6 +372,9 @@ plot_inla_effects <- function(
         labels = index_labels_rev(),
         name   = "Proportionele verandering"
       )
+    ) +
+    ggplot2::theme(
+      legend.key.size = grid::unit(0.8, "cm")
     )
   
   if (!show_legend) {
