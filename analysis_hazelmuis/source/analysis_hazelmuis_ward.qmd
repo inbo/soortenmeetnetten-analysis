@@ -55,6 +55,7 @@ data_path <- fileman_up("soortenmeetnetten-queries")
 source(file.path(fileman_up("soortenmeetnetten-analysis"),
                  "source/functions_smp.R"))
 source(file.path(here::here(), "source", "R", "add_effect_classification.R"))
+source(file.path(here::here(), "source", "R", "plot_free_tubes.R"))
 source(file.path(here::here(), "source", "R", "refit_consecutive_years.R"))
 source(file.path(here::here(), "source", "R", "refit_year_slope.R"))
 source(file.path(here::here(), "source", "R", "extract_annual_response.R"))
@@ -1961,116 +1962,143 @@ nestbuizen_occupancy %>%
 
 ```{r}
 reference_year <- 2020
-```
 
-```{r}
-# Calculate offset
-occupied_nesting_tubes <- nestbuizen_occupancy %>%
+# ==============================================================================
+# 1. NESTING TUBES OCCUPIED BY OTHER SPECIES (BY TARGET RESPONSE)
+# ==============================================================================
+
+# Individuals: exclude tubes with either fresh nests or individuals of other species
+occupied_tubes_individuen <- nestbuizen_occupancy %>%
   filter(
-    soort_groep != "Hazelmuis" & is_aanwezig
+    soort_groep != "Hazelmuis",
+    activiteit %in% c("in nestbuis", "nest"),
+    is_aanwezig
   ) %>%
   distinct(jaar, locatie, sublocatie, periode)
 
-offset_data <- nestbuizen_occupancy %>%
-  # Filter out visits outside target inspection windows
-  filter(periode != "Buiten periode") %>%
-  # Filter out other species
-  anti_join(
-    occupied_nesting_tubes,
-    by = join_by(locatie, sublocatie, jaar, periode)
-  ) %>%
-  # Count number of nesting tubes per transect per visit
-  group_by(jaar, locatie, periode) %>%
-  summarise(
-    n_nestbuizen = n_distinct(sublocatie),
-    .groups      = "drop"
-  ) %>%
-  rename(
-    transect = locatie,
-    telperiode = periode
-  )
-
-# Analysis dataset individual count
-analyseset_individuen  <- nestbuizen_occupancy %>%
+# Fresh nests: exclude only tubes with fresh nests of other species
+occupied_tubes_nesten <- nestbuizen_occupancy %>%
   filter(
-   activiteit == "in nestbuis", # Select individual count
-   soort_groep == "Hazelmuis"   # Select species of interest
+    soort_groep != "Hazelmuis",
+    activiteit == "nest",
+    is_aanwezig
   ) %>%
-  # Filter out other species
+  distinct(jaar, locatie, sublocatie, periode)
+
+
+# ==============================================================================
+# 2. SEPARATE OFFSETS (AVAILABLE NESTING TUBES PER TRANSECT AND SURVEY PERIOD)
+# ==============================================================================
+
+# Helper function to compute available tubes per transect-visit
+calculate_offset <- function(df_occupancy, df_occupied) {
+  df_occupancy %>%
+    filter(periode != "Buiten periode") %>%
+    anti_join(
+      df_occupied,
+      by = join_by(locatie, sublocatie, jaar, periode)
+    ) %>%
+    group_by(jaar, locatie, periode) %>%
+    summarise(
+      n_nestbuizen = n_distinct(sublocatie),
+      .groups      = "drop"
+    ) %>%
+    rename(
+      transect   = locatie,
+      telperiode = periode
+    )
+}
+
+offset_individuen <- calculate_offset(
+  nestbuizen_occupancy, occupied_tubes_individuen
+)
+offset_nesten <- calculate_offset(
+  nestbuizen_occupancy, occupied_tubes_nesten
+)
+
+
+# ==============================================================================
+# 3. ANALYSIS DATASET: INDIVIDUAL COUNTS
+# ==============================================================================
+
+analyseset_individuen <- nestbuizen_occupancy %>%
+  filter(
+    periode != "Buiten periode",
+    activiteit == "in nestbuis", # Select individual count
+    soort_groep == "Hazelmuis"   # Select target species
+  ) %>%
+  # Exclude tubes with fresh nests or individuals of other species
   anti_join(
-    occupied_nesting_tubes,
+    occupied_tubes_individuen,
     by = join_by(locatie, sublocatie, jaar, periode)
   ) %>%
-  select(boscluster = cluster, transect = locatie, jaar, telperiode = periode,
-         totaal_aantal) %>%
-  # Count number per transect per visit
+  select(
+    boscluster = cluster, transect = locatie, jaar, telperiode = periode,
+    totaal_aantal
+  ) %>%
+  # Aggregate counts per transect and visit
   summarise(
     aantal = sum(totaal_aantal),
-    .by = c(boscluster, transect, jaar, telperiode)
+    .by    = c(boscluster, transect, jaar, telperiode)
   ) %>%
-  # Add offset
+  # Join offset specific to individual counts
   left_join(
-    offset_data,
+    offset_individuen,
     by = join_by(transect, jaar, telperiode)
   ) %>%
-  # Create factor variables
+  # Create factor variables with defined reference levels
   mutate(
-    fjaar = relevel(factor(jaar), ref = as.character(reference_year)),
-    
-    # Zorg dat boscluster1 de referentie is
+    fjaar      = relevel(factor(jaar), ref = as.character(reference_year)),
     boscluster = relevel(factor(boscluster), ref = "boscluster1"),
-    
-    # Zorg dat T1 de referentie is
     telperiode = relevel(factor(telperiode), ref = "T1"),
-    
-    # Factor voor random effect
-    transect = factor(transect)
+    transect   = factor(transect)
   ) %>%
   select(-jaar)
 
-# Analysis dataset fresh nest count
-analyseset_nesten  <- nestbuizen_occupancy %>%
+
+# ==============================================================================
+# 4. ANALYSIS DATASET: FRESH NEST COUNTS
+# ==============================================================================
+
+analyseset_nesten <- nestbuizen_occupancy %>%
   filter(
-   activiteit == "nest",       # Select nest count
-   soort_groep == "Hazelmuis"  # Select species of interest
+    periode != "Buiten periode",
+    activiteit == "nest",       # Select nest count
+    soort_groep == "Hazelmuis"  # Select target species
   ) %>%
-  # Only take into account fresh nests
+  # Include fresh nests only
   mutate(
     totaal_aantal = ifelse(
       status_waarneming == "aanwezig - vers",
       totaal_aantal,
       0
     )
-  ) %>% 
-  # Filter out other species
+  ) %>%
+  # Exclude only tubes with fresh nests of other species
   anti_join(
-    occupied_nesting_tubes,
+    occupied_tubes_nesten,
     by = join_by(locatie, sublocatie, jaar, periode)
   ) %>%
-  select(boscluster = cluster, transect = locatie, jaar, telperiode = periode,
-         totaal_aantal) %>%
-  # Count number per transect per visit
+  select(
+    boscluster = cluster, transect = locatie, jaar, telperiode = periode,
+    totaal_aantal
+  ) %>%
+  # Aggregate counts per transect and visit
   summarise(
     aantal = sum(totaal_aantal),
-    .by = c(boscluster, transect, jaar, telperiode)
+    .by    = c(boscluster, transect, jaar, telperiode)
   ) %>%
-  # Add offset
+  # Join offset specific to fresh nest counts
   left_join(
-    offset_data,
+    offset_nesten,
     by = join_by(transect, jaar, telperiode)
   ) %>%
-  # Create factor variables
+  # Create factor variables with defined reference levels
   mutate(
-    fjaar = relevel(factor(jaar), ref = as.character(reference_year)),
-    
-    # Zorg dat boscluster1 de referentie is
+    fjaar      = relevel(factor(jaar), ref = as.character(reference_year)),
     boscluster = relevel(factor(boscluster), ref = "boscluster1"),
-    
-    # Zorg dat T1 de referentie is
     telperiode = relevel(factor(telperiode), ref = "T1"),
-    
-    # Factor voor random effect
-    transect = factor(transect)
+    transect   = factor(transect)
   ) %>%
   select(-jaar)
 ```
@@ -2079,104 +2107,22 @@ We kunnen een overzicht maken van de proporties vrije nestbuizen per transect.
 
 ```{r}
 #| fig.width: 8
-pct_labels[length(pct_labels)] <- "100 %"
+plot_free_tubes(
+  df_occupancy = nestbuizen_occupancy,
+  df_occupied  = occupied_tubes_individuen,
+  df_max_tubes = max_buizen_per_locatie,
+  title_text   = "Individuen"
+)
+```
 
-# Calculate visits and completeness per survey period
-nestbuizen_occupancy %>%
-  # Filter out visits outside target inspection windows
-  filter(periode != "Buiten periode") %>%
-  # Filter out other species
-  anti_join(
-    occupied_nesting_tubes,
-    by = join_by(locatie, sublocatie, jaar, periode)
-  ) %>%
-  group_by(jaar, cluster, locatie, periode) %>%
-  summarise(
-    n_bezoeken_num      = n_distinct(datum),
-    n_nestbuizen_geteld = n_distinct(sublocatie),
-    n                   = n_distinct(datum, sublocatie),
-    .groups             = "drop"
-  ) %>%
-  
-  # Fill in missing combinations of transects and survey windows
-  complete(
-    nesting(cluster, locatie),
-    nesting(jaar, periode),
-    fill = list(
-      n_bezoeken_num      = 0,
-      n_nestbuizen_geteld = 0,
-      n                   = 0
-    )
-  ) %>%
-  
-  # Join expected total tubes per transect
-  left_join(max_buizen_per_locatie, by = "locatie") %>%
-  
-  # Compute completion rate and visit flags
-  mutate(
-    is_nul       = n_bezoeken_num == 0,
-    pct_compleet = (n / totaal_nestbuizen) * 100,
-    is_honderd   = pct_compleet == 100,
-    ratio        = n / totaal_nestbuizen,
-    periode      = str_remove(periode, "^T")
-  ) %>%
-  
-  mutate(locatie = paste0(locatie, " (N = ", totaal_nestbuizen, ")")) %>%
-  
-  # Visualization
-  ggplot(aes(x = periode, y = locatie)) +
-  
-  # Line connecting surveyed periods per transect
-  geom_line(data = . %>% filter(!is_nul), aes(group = locatie), color = "grey60") +
-  
-  # Points for surveyed periods (scaled and colored by completeness)
-  geom_point(
-    data = . %>% filter(!is_nul), 
-    aes(colour = pct_compleet, size = pct_compleet),
-    shape = 16
-  ) +
-
-  # Red cross for unvisited transects (0%)
-  geom_point(
-    data = . %>% filter(is_nul),
-    shape       = 4, 
-    size        = 3, 
-    stroke      = 1.2, 
-    color       = "red",
-    show.legend = FALSE
-  ) +
-
-  # Continuous size scale across 10% steps
-  scale_size_continuous(
-    range  = c(1, 5),
-    limits = c(0, 100),
-    breaks = pct_breaks,
-    labels = pct_labels
-  ) +
-  
-  # Gradient color scale matching exact same breaks/labels
-  scale_colour_gradientn(
-    colours = rev(legend_colors),
-    limits  = c(0, 100),
-    breaks  = pct_breaks,
-    labels  = pct_labels
-  ) +
-  
-  # Override legend appearance to draw shape 21 with orchid stroke on 100%
-  guides(
-    colour = guide_legend(reverse = TRUE),
-    size = guide_legend(reverse = TRUE)
-  ) +
-  
-  # Matching titles ensure ggplot merges size and color into one legend
-  labs(
-    x      = "Telperiode", 
-    y      = "Transect", 
-    colour = "Proportie vrije\nnestbuizen",
-    size   = "Proportie vrije\nnestbuizen"
-  ) +
-  facet_grid(cluster ~ jaar, scales = "free_y") +
-  theme_minimal()
+```{r}
+#| fig.width: 8
+plot_free_tubes(
+  df_occupancy = nestbuizen_occupancy,
+  df_occupied  = occupied_tubes_nesten,
+  df_max_tubes = max_buizen_per_locatie,
+  title_text   = "Verse nesten"
+)
 ```
 
 We kijken ook even naar de correlatie tussen het aantal individuen en nestbuizen.
@@ -2186,8 +2132,9 @@ p_corr1 <- analyseset_individuen %>%
   rename(aantal_ind = aantal) %>%
   left_join(
     analyseset_nesten %>%
-      rename(aantal_nest = aantal),
-    by = join_by(boscluster, transect, telperiode, n_nestbuizen, fjaar)
+      rename(aantal_nest = aantal) %>%
+      select(-"n_nestbuizen"),
+    by = join_by(boscluster, transect, telperiode, fjaar)
   ) %>%
   ggplot(aes(x = aantal_ind, y = aantal_nest)) +
   geom_point() +
@@ -2202,24 +2149,37 @@ ggExtra::ggMarginal(p_corr1, type = "boxplot", outlier.colour = "firebrick")
 
 ```{r}
 p_corr2 <- analyseset_individuen %>%
-  rename(aantal_ind = aantal) %>%
+  rename(
+    aantal_ind       = aantal,
+    n_nestbuizen_ind = n_nestbuizen
+  ) %>%
   left_join(
     analyseset_nesten %>%
-      rename(aantal_nest = aantal),
-    by = join_by(boscluster, transect, telperiode, n_nestbuizen, fjaar)
+      rename(
+        aantal_nest       = aantal,
+        n_nestbuizen_nest = n_nestbuizen
+      ),
+    by = join_by(boscluster, transect, telperiode, fjaar)
   ) %>%
   mutate(
-    prop_ind = aantal_ind / n_nestbuizen,
-    prop_nest = aantal_nest / n_nestbuizen
+    prop_ind  = aantal_ind / n_nestbuizen_ind,
+    prop_nest = aantal_nest / n_nestbuizen_nest
   ) %>%
   ggplot(aes(x = prop_ind, y = prop_nest)) +
   geom_point() +
   geom_smooth(method = "lm", formula = "y ~ x") +
-  geom_abline(intercept = 0, slope = 1,
-              colour = "darkgrey", linetype = "dashed") +
-  labs(x = "Aantal individuen per vrije nestbuis",
-       y = "Aantal nesten per vrije nestbuis") +
+  geom_abline(
+    intercept = 0,
+    slope     = 1,
+    colour    = "darkgrey",
+    linetype  = "dashed"
+  ) +
+  labs(
+    x = "Aantal individuen per vrije nestbuis",
+    y = "Aantal nesten per vrije nestbuis"
+  ) +
   theme_minimal()
+
 ggExtra::ggMarginal(p_corr2, type = "boxplot", outlier.colour = "firebrick")
 ```
 
@@ -2342,13 +2302,10 @@ plot_data_individuen2 <- analyseset_individuen %>%
     is_nul       = is_bezocht & aantal == 0,
     heeft_aantal = is_bezocht & aantal > 0,
     prop         = aantal / n_nestbuizen
-  ) %>%
-  # Join expected total tubes per transect
-  left_join(max_buizen_per_locatie, by = c("transect" = "locatie")) %>%
-  mutate(transect = paste0(transect, " (N = ", totaal_nestbuizen, ")"))
+  )
 
 # 2. Breaks reflecting the actual data distribution (starting from minimum observed ~0.04)
-prop_breaks <- c(0.05, 0.1, 0.2, 0.35, 0.6, 1.0, 1.5, 2.0)
+prop_breaks <- c(0.04, 0.1, 0.2, 0.35, 0.6, 0.9, 1.25)
 
 # 3. Visualization
 ggplot(plot_data_individuen2, aes(x = periode_nr, y = transect)) +
@@ -2392,8 +2349,8 @@ ggplot(plot_data_individuen2, aes(x = periode_nr, y = transect)) +
   scale_colour_viridis_c(
     option    = "inferno",
     direction = -1,
-    transform = "sqrt",                         # Stretches the 0.04 - 0.4 interval
-    limits    = c(0.04, 2.0),                   # Covers the exact Min to Max (no dropped rows)
+    transform = "sqrt",
+    limits    = c(0.04, 1.25),
     breaks    = prop_breaks,
     guide     = guide_colorbar(
       barheight    = unit(5.5, "cm"),
@@ -2527,13 +2484,10 @@ plot_data_nesten2 <- analyseset_nesten %>%
     is_nul       = is_bezocht & aantal == 0,
     heeft_aantal = is_bezocht & aantal > 0,
     prop         = aantal / n_nestbuizen
-  ) %>%
-  # Join expected total tubes per transect
-  left_join(max_buizen_per_locatie, by = c("transect" = "locatie")) %>%
-  mutate(transect = paste0(transect, " (N = ", totaal_nestbuizen, ")"))
+  )
 
 # 2. Breaks reflecting the actual data distribution (starting from minimum observed ~0.04)
-prop_breaks <- c(0.05, 0.1, 0.2, 0.35, 0.6, 1.0, 1.5, 2.0)
+prop_breaks <- c(0.04, 0.1, 0.2, 0.35, 0.6, 0.9, 1.25)
 
 # 3. Visualization
 ggplot(plot_data_nesten2, aes(x = periode_nr, y = transect)) +
@@ -2577,8 +2531,8 @@ ggplot(plot_data_nesten2, aes(x = periode_nr, y = transect)) +
   scale_colour_viridis_c(
     option    = "inferno",
     direction = -1,
-    transform = "sqrt",                         # Stretches the 0.04 - 0.4 interval
-    limits    = c(0.04, 2.0),                   # Covers the exact Min to Max (no dropped rows)
+    transform = "sqrt",
+    limits    = c(0.04, 1.25),
     breaks    = prop_breaks,
     guide     = guide_colorbar(
       barheight    = unit(5.5, "cm"),
