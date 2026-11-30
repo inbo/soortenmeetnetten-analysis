@@ -2705,7 +2705,8 @@ model_summaries <- lapply(best_models, function(final_model) {
       cl_columns = c("0.025quant", "0.975quant"),
       threshold = c(min_threshold, max_threshold),
       reference = 0,
-      coarse = FALSE
+      coarse = FALSE,
+      lang = "NL"
     ) %>%
     select(-c("mode", "kld", "effect_code"))
 })
@@ -2719,7 +2720,8 @@ consecutive_year_refits <- lapply(
     year_val  = "fjaar",
     threshold = c(min_threshold, max_threshold),
     reference = 0,
-    coarse    = FALSE
+    coarse    = FALSE,
+    lang      = "NL"
 )
 ```
 
@@ -3121,7 +3123,8 @@ model_summaries_cluster <- lapply(best_models_cluster, function(cluster_list) {
         cl_columns = c("0.025quant", "0.975quant"),
         threshold  = c(min_threshold, max_threshold),
         reference  = 0,
-        coarse     = FALSE
+        coarse     = FALSE,
+        lang = "NL"
       ) %>%
       select(-any_of(c("mode", "kld", "effect_code")))
   }) %>%
@@ -3277,7 +3280,8 @@ all_year_slopes <- lapply(names(best_models), function(ds) {
     year_val  = "fjaar",
     threshold = threshold_jaar,
     reference = 0,
-    coarse    = FALSE
+    coarse    = FALSE,
+    lang      = "NL"
   ) %>%
     dplyr::mutate(boscluster = NA_character_, .before = 1)
   
@@ -3287,7 +3291,8 @@ all_year_slopes <- lapply(names(best_models), function(ds) {
     year_val  = "fjaar",
     threshold = threshold_jaar,
     reference = 0,
-    coarse    = FALSE
+    coarse    = FALSE,
+    lang      = "NL"
   ) %>%
     dplyr::bind_rows(.id = "boscluster")
   
@@ -3619,7 +3624,8 @@ model_summaries2 <- lapply(best_models2, function(final_model) {
       cl_columns = c("0.025quant", "0.975quant"),
       threshold = c(min_threshold, max_threshold),
       reference = 0,
-      coarse = FALSE
+      coarse = FALSE,
+      lang = "NL"
     ) %>%
     select(-c("mode", "kld", "effect_code"))
 })

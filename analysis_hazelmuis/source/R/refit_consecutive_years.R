@@ -10,7 +10,7 @@
 #' @param year_val Character string specifying the name of the year factor
 #'   column in the model data and formula (default `"fjaar"`).
 #' @param ... Additional arguments passed directly to
-#'   [effectclass::add_effect_classification()] (e.g., `threshold`, `reference`,
+#'   [add_effect_classification()] (e.g., `threshold`, `reference`,
 #'   `coarse`).
 #'
 #' @return A `data.frame` containing the consecutive year contrasts (`contrast`,
@@ -22,7 +22,6 @@ refit_consecutive_years <- function(best_model, year_val = "fjaar", ...) {
   require("tibble")
   require("INLA")
   require("stats")
-  require("effectclass")
   
   m_orig  <- best_model$model
   fam     <- m_orig$.args$family

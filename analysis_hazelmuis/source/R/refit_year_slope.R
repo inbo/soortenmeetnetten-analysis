@@ -14,7 +14,7 @@
 #'   variable on its minimum value (`year - min(year)`). Default is `TRUE`.
 #'   Centering does not affect the slope estimate, only the intercept.
 #' @param ... Additional arguments passed directly to
-#'   [effectclass::add_effect_classification()] (e.g., `threshold`, `reference`,
+#'   [add_effect_classification()] (e.g., `threshold`, `reference`,
 #'   `coarse`).
 #'
 #' @return A single-row `data.frame` containing the linear year slope on the
@@ -27,7 +27,6 @@ refit_year_slope <- function(best_model, year_val = "fjaar", center = TRUE, ...)
   require("tibble")
   require("INLA")
   require("stats")
-  require("effectclass")
   
   m_orig  <- best_model$model
   fam     <- m_orig$.args$family
