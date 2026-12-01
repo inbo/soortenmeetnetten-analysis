@@ -131,6 +131,9 @@ prepare_slope_plot_data <- function(slope_df, total_label = "") {
 #'   \code{coord_flip()} and reverses category order top-to-bottom (default \code{FALSE}).
 #' @param show_legend Logical; whether to display the color legend with symbols
 #'   drawn inside the legend circles (default \code{TRUE}).
+#' @param drop_legend Logical; if \code{TRUE} (default), unused effect classification
+#'   levels are omitted from the legend. Set to \code{FALSE} to display all 10
+#'   classification levels in the legend.
 #'
 #' @return A \code{ggplot} object styled with the active \pkg{INBOtheme} layout.
 
@@ -144,7 +147,8 @@ plot_inla_effects <- function(
   text_size    = 4,
   y_limits     = c(NA, NA),
   horizontal   = FALSE,
-  show_legend  = TRUE
+  show_legend  = TRUE,
+  drop_legend  = TRUE
 ) {
   # 1. Normalize input structure
   if (is.data.frame(results)) {
@@ -354,7 +358,7 @@ plot_inla_effects <- function(
     ) +
     ggplot2::scale_colour_manual(
       values = klasse_colors,
-      drop   = TRUE
+      drop   = drop_legend
     ) +
     ggplot2::labs(
       y      = "Procentuele verandering",

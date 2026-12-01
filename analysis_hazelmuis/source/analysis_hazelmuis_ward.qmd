@@ -2745,7 +2745,8 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.3), log(3.3))
+  y_limits     = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2755,7 +2756,8 @@ We visualiseren ook de verschillen tussen opeenvolgende jaren.
 plot_inla_effects(
   results   = consecutive_year_refits$individuen,
   threshold = c(min_threshold, max_threshold),
-  y_limits  = c(-log(3.3), log(3.3))
+  y_limits  = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2765,7 +2767,8 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.3), log(3.3))
+  y_limits     = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2775,7 +2778,8 @@ plot_inla_effects(
   effect_label = "boscluster",
   ref_label    = "boscluster1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.3), log(3.3))
+  y_limits     = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2811,7 +2815,8 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(5), log(5))
+  y_limits     = c(-log(5), log(5)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2821,7 +2826,8 @@ We visualiseren ook de verschillen tussen opeenvolgende jaren.
 plot_inla_effects(
   results   = consecutive_year_refits$nesten,
   threshold = c(min_threshold, max_threshold),
-  y_limits  = c(-log(5), log(5))
+  y_limits  = c(-log(5), log(5)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2831,7 +2837,8 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.5), log(3.5))
+  y_limits     = c(-log(3.5), log(3.5)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -2841,7 +2848,8 @@ plot_inla_effects(
   effect_label = "boscluster",
   ref_label    = "boscluster1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(2), log(2))
+  y_limits     = c(-log(2), log(2)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -3157,7 +3165,8 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(NA, NA)
+  y_limits     = c(NA, NA),
+  drop_legend  = FALSE
 ) +
   facet_grid(boscluster~.)
 ```
@@ -3170,7 +3179,8 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(NA, NA)
+  y_limits     = c(NA, NA),
+  drop_legend  = FALSE
 ) +
   facet_grid(boscluster~.)
 ```
@@ -3219,7 +3229,8 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(NA, NA)
+  y_limits     = c(NA, NA),
+  drop_legend  = FALSE
 ) +
   facet_grid(boscluster~.)
 ```
@@ -3232,7 +3243,8 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(NA, NA)
+  y_limits     = c(NA, NA),
+  drop_legend  = FALSE
 ) +
   facet_grid(boscluster~.)
 ```
@@ -3360,7 +3372,8 @@ plot_inla_effects(
   results    = all_year_slopes$individuen,
   threshold  = threshold_jaar,
   y_limits   = c(-log(1.5), log(1.5)),
-  horizontal = TRUE
+  horizontal = TRUE,
+  drop_legend  = FALSE
 )
 ```
 
@@ -3451,7 +3464,8 @@ plot_inla_effects(
   results    = all_year_slopes$nesten,
   threshold  = threshold_jaar,
   y_limits   = c(-log(1.6), log(1.6)),
-  horizontal = TRUE
+  horizontal = TRUE,
+  drop_legend  = FALSE
 )
 ```
 
@@ -3641,7 +3655,8 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.3), log(3.3))
+  y_limits     = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -3654,7 +3669,8 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.3), log(3.3))
+  y_limits     = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -3666,7 +3682,8 @@ plot_inla_effects(
   effect_label = "boscluster",
   ref_label    = "boscluster1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(3.3), log(3.3))
+  y_limits     = c(-log(3.3), log(3.3)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -3692,7 +3709,8 @@ plot_inla_effects(
   effect_label = "fjaar",
   ref_label    = as.character(reference_year),
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(NA, log(15))
+  y_limits     = c(NA, log(15)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -3704,7 +3722,8 @@ plot_inla_effects(
   effect_label = "telperiode",
   ref_label    = "T1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(4), log(4))
+  y_limits     = c(-log(4), log(4)),
+  drop_legend  = FALSE
 )
 ```
 
@@ -3716,7 +3735,8 @@ plot_inla_effects(
   effect_label = "boscluster",
   ref_label    = "boscluster1",
   threshold    = c(min_threshold, max_threshold),
-  y_limits     = c(-log(2.5), log(2.5))
+  y_limits     = c(-log(2.5), log(2.5)),
+  drop_legend  = FALSE
 )
 ```
 
