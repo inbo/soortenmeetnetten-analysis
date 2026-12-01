@@ -2740,6 +2740,7 @@ We kunnen dit ook visualiseren met effect classificatie.
 Als schatting rapporteren we de posterior mediaan en als geloofwaardigheidsintervallen de 2.5 en 97.5 % quantielen.
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results      = model_summaries$individuen,
   effect_label = "fjaar",
@@ -2753,6 +2754,7 @@ plot_inla_effects(
 We visualiseren ook de verschillen tussen opeenvolgende jaren.
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results   = consecutive_year_refits$individuen,
   threshold = c(min_threshold, max_threshold),
@@ -2762,6 +2764,7 @@ plot_inla_effects(
 ```
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results      = model_summaries$individuen,
   effect_label = "telperiode",
@@ -2773,6 +2776,7 @@ plot_inla_effects(
 ```
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results      = model_summaries$individuen,
   effect_label = "boscluster",
@@ -2810,6 +2814,7 @@ model_summaries$nesten %>%
 We kunnen dit ook visualiseren met effect classificatie.
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results      = model_summaries$nesten,
   effect_label = "fjaar",
@@ -2823,6 +2828,7 @@ plot_inla_effects(
 We visualiseren ook de verschillen tussen opeenvolgende jaren.
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results   = consecutive_year_refits$nesten,
   threshold = c(min_threshold, max_threshold),
@@ -2832,6 +2838,7 @@ plot_inla_effects(
 ```
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results      = model_summaries$nesten,
   effect_label = "telperiode",
@@ -2843,6 +2850,7 @@ plot_inla_effects(
 ```
 
 ```{r}
+#| fig.width: 8
 plot_inla_effects(
   results      = model_summaries$nesten,
   effect_label = "boscluster",
@@ -3159,7 +3167,7 @@ Als schatting rapporteren we de posterior mediaan en als geloofwaardigheidsinter
 
 ```{r}
 #| fig.width: 8
-#| fig.height: 16
+#| fig.height: 8
 plot_inla_effects(
   results      = model_summaries_cluster$individuen,
   effect_label = "fjaar",
@@ -3173,7 +3181,7 @@ plot_inla_effects(
 
 ```{r}
 #| fig.width: 8
-#| fig.height: 16
+#| fig.height: 8
 plot_inla_effects(
   results      = model_summaries_cluster$individuen,
   effect_label = "telperiode",
@@ -3223,7 +3231,7 @@ Als schatting rapporteren we de posterior mediaan en als geloofwaardigheidsinter
 
 ```{r}
 #| fig.width: 8
-#| fig.height: 16
+#| fig.height: 8
 plot_inla_effects(
   results      = model_summaries_cluster$nesten,
   effect_label = "fjaar",
@@ -3237,7 +3245,7 @@ plot_inla_effects(
 
 ```{r}
 #| fig.width: 8
-#| fig.height: 16
+#| fig.height: 8
 plot_inla_effects(
   results      = model_summaries_cluster$nesten,
   effect_label = "telperiode",
@@ -3434,8 +3442,8 @@ continuous_cluster_ind <- lapply(
 ```
 
 ```{r}
-#| fig.width: 6
-#| fig.height: 16
+#| fig.width: 8
+#| fig.height: 8
 
 # Plot faceted by boscluster
 plot_response_trends(
@@ -3526,8 +3534,8 @@ continuous_cluster_nest <- lapply(
 ```
 
 ```{r}
-#| fig.width: 6
-#| fig.height: 16
+#| fig.width: 8
+#| fig.height: 8
 
 # Plot faceted by boscluster
 plot_response_trends(
