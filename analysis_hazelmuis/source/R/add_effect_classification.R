@@ -17,6 +17,8 @@
 #' against. Defaults to 0.
 #' @param coarse Logical, defaults to `TRUE`. If `TRUE`, add a coarse
 #' classification to the dataframe.
+#' @param lang Character string specifying the output language for effect
+#' labels. Either `"EN"` (English, default) or `"NL"` (Dutch).
 #'
 #' @return The returned value is a modified version of the original input
 #' dataframe `df` with additional columns `effect_code` and `effect` containing
@@ -55,10 +57,57 @@ add_effect_classification <- function(
     cl_columns,
     threshold,
     reference = 0,
-    coarse = TRUE
+    coarse = TRUE,
+    lang = c("EN", "NL")
 ) {
   require("dplyr")
   require("rlang")
+  
+  lang <- match.arg(lang)
+  
+  # Define lookup labels matching the exact order of fine and coarse codes
+  fine_codes <- c("++", "+", "+~", "~", "-~", "-", "--", "?+", "?-", "?")
+  coarse_codes <- c("+", "~", "-", "?")
+  
+  if (lang == "EN") {
+    fine_labels <- c(
+      "strong increase",
+      "increase",
+      "moderate increase",
+      "stable",
+      "moderate decrease",
+      "decrease",
+      "strong decrease",
+      "potential increase",
+      "potential decrease",
+      "unknown"
+    )
+    coarse_labels <- c(
+      "increase",
+      "stable",
+      "decrease",
+      "unknown"
+    )
+  } else {
+    fine_labels <- c(
+      "sterke toename",
+      "toename",
+      "matige toename",
+      "stabiel",
+      "matige afname",
+      "afname",
+      "sterke afname",
+      "mogelijke toename",
+      "mogelijke afname",
+      "onbekend"
+    )
+    coarse_labels <- c(
+      "toename",
+      "stabiel",
+      "afname",
+      "onbekend"
+    )
+  }
   
   # Classify effects with effectclass
   classified_df <- df %>%
@@ -83,46 +132,13 @@ add_effect_classification <- function(
     dplyr::mutate(
       effect_code = factor(
         .data$effect_code,
-        levels = c(
-          "++",
-          "+",
-          "+~",
-          "~",
-          "-~",
-          "-",
-          "--",
-          "?+",
-          "?-",
-          "?"
-        ),
+        levels = fine_codes,
         ordered = TRUE
       ),
-      effect = dplyr::case_when(
-        effect_code == "++" ~ "strong increase",
-        effect_code == "+"  ~ "increase",
-        effect_code == "+~" ~ "moderate increase",
-        effect_code == "~"  ~ "stable",
-        effect_code == "-~" ~ "moderate decrease",
-        effect_code == "-"  ~ "decrease",
-        effect_code == "--" ~ "strong decrease",
-        effect_code == "?+" ~ "potential increase",
-        effect_code == "?-" ~ "potential decrease",
-        effect_code == "?"  ~ "unknown"
-      ),
       effect = factor(
-        .data$effect,
-        levels = c(
-          "strong increase",
-          "increase",
-          "moderate increase",
-          "stable",
-          "moderate decrease",
-          "decrease",
-          "strong decrease",
-          "potential increase",
-          "potential decrease",
-          "unknown"
-        ),
+        .data$effect_code,
+        levels = fine_codes,
+        labels = fine_labels,
         ordered = TRUE
       )
     )
@@ -133,28 +149,13 @@ add_effect_classification <- function(
       dplyr::mutate(
         effect_code_coarse = factor(
           .data$effect_code_coarse,
-          levels = c(
-            "+",
-            "~",
-            "-",
-            "?"
-          ),
+          levels = coarse_codes,
           ordered = TRUE
         ),
-        effect_coarse = dplyr::case_when(
-          effect_code_coarse == "+" ~ "increase",
-          effect_code_coarse == "-" ~ "decrease",
-          effect_code_coarse == "~" ~ "stable",
-          effect_code_coarse == "?" ~ "unknown"
-        ),
         effect_coarse = factor(
-          .data$effect_coarse,
-          levels = c(
-            "increase",
-            "stable",
-            "decrease",
-            "unknown"
-          ),
+          .data$effect_code_coarse,
+          levels = coarse_codes,
+          labels = coarse_labels,
           ordered = TRUE
         )
       )
