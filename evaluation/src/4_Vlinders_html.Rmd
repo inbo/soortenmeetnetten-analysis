@@ -385,13 +385,13 @@ bezoeken_jaar <- bezoeken %>%
   unique()
 
 covariabelen_vlinders <- covariabelen %>%
-  filter(meetnet %in% vlinders$meetnet) %>%
+  semi_join(vlinders, by = "meetnet") %>%
   filter(substr(meetnet, 1, 8) != "Algemene")  %>%
   filter(bezoekvariabele != "") %>%
   left_join(bezoeken_jaar, by = "visit_id")
   
 covariabelen_vlinders_wide <- covariabelen_vlinders %>%
-  select(-eenheid)%>%
+  select(-eenheid) %>%
   spread(key = bezoekvariabele, value = waarde) %>%
   rename(temperatuur = temperature) %>%
   mutate(bewolking = factor(bewolking, levels = c("heldere hemel (0/8)", "lichtbewolkt (1 tot 2/8)", "halfbewolkt (3 tot 5/8)", "zwaarbewolkt (6 tot 7/8)", "betrokken (8/8)", "onbekend", "unclouded" , "partially clouded", "half clouded", "heavily clouded", "unknown", "" )),
@@ -411,11 +411,11 @@ covariabelen_vlinders_wide <- covariabelen_vlinders %>%
 
 covariabelen_vlinders_wide %>%
   filter(jaar == year_evaluation) %>%
-  ggplot(aes(x= temperatuur_klasse, fill = bezoek_status_detail)) +
+  ggplot(aes(x = temperatuur_klasse, fill = bezoek_status_detail)) +
   geom_bar(colour = "white") +
-  facet_wrap(~ meetnet, scales = "free_x") + 
+  facet_wrap(~meetnet, scales = "free_x") + 
   coord_flip() +
-  labs(y= "Aantal tellingen", x ="Temperatuur") +
+  labs(y = "Aantal tellingen", x = "Temperatuur") +
   theme(legend.position = "bottom",
         legend.direction = "vertical") 
 
@@ -427,10 +427,10 @@ covariabelen_vlinders_wide %>%
 
 covariabelen_vlinders_wide %>%
   filter(jaar == year_evaluation) %>%
-  ggplot(aes(x= windkracht, fill = bezoek_status_detail)) +
+  ggplot(aes(x = windkracht, fill = bezoek_status_detail)) +
   geom_bar() +
   facet_wrap(~ meetnet, scales = "free_x") +
-  labs(y= "Aantal tellingen", x ="Windkracht") +
+  labs(y = "Aantal tellingen", x = "Windkracht") +
   coord_flip() +
   theme(legend.position = "bottom",
         legend.direction = "vertical") 
@@ -443,8 +443,8 @@ Het monitoringsprotocol stelt dat de temperatuur minstens 17°C moet zijn bij he
 ```{r fig.height= 9,  fig.cap = "Ingevoerde waarden voor windkracht en temperatuur voor bezoeken die aangeduid werden als conform protocol"}
 covariabelen_vlinders_wide %>%
   filter(bezoek_status_detail == "Conform protocol") %>%
-  filter(jaar == 2019) %>%
-  ggplot(aes(x= temperatuur_klasse, y = bewolking)) +
+  filter(jaar == year_evaluation) %>%
+  ggplot(aes(x = temperatuur_klasse, y = bewolking)) +
   stat_sum() +
   facet_wrap(~ meetnet, ncol = 3) + 
   theme(legend.position = "bottom",
@@ -458,10 +458,10 @@ covariabelen_vlinders_wide %>%
 
 covariabelen_vlinders_wide %>%
   filter(jaar == year_evaluation) %>%
-  ggplot(aes(x= bewolking, fill = bezoek_status_detail)) +
+  ggplot(aes(x = bewolking, fill = bezoek_status_detail)) +
   geom_bar() +
   facet_wrap(~ meetnet, scales = "free_x") +
-  labs(y= "Aantal tellingen", x ="Bewolking") +
+  labs(y = "Aantal tellingen", x = "Bewolking") +
   coord_flip() +
   theme(legend.position = "bottom",
         legend.direction = "vertical") 

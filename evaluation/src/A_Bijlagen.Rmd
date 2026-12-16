@@ -106,7 +106,7 @@ bscols(filter_select("soortgroep", "Soortgroep", sd, group = ~soortgroep, multip
 # Use SharedData like a dataframe with Crosstalk-enabled widgets
 
   leaflet(sd) %>% 
-    addTiles() %>% 
+    addProviderTiles(provider = providers$OpenStreetMap.DE) %>% 
     addCircleMarkers(color = ~factpal(`trend beschrijving`), 
                      opacity = 0.8,
                      popup = ~label_show) %>%
@@ -129,8 +129,6 @@ sd %>%
                    
               )
             )
-
-
 
 ```
 

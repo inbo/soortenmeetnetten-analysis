@@ -63,14 +63,16 @@ tabel_rapport %>%
   
 ```
 
-In Tabel \@ref(tab:overzichtTellingenlibellen3) evalueren we de doelen voor de meetcyclus. De tabel geeft volgende informatie: 
 
-* jaar in meetcyclus: het hoeveelste jaar binnen de meetcyclus t.o.v. de duur van de meetcyclus; 
-* de doelen voor de meetcyclus: het aantal te tellen locaties voor de volledige meetcyclus; 
-* doelbereik meetcyclus: de mate waarin de doelen voor de meetcyclus gehaald werden; 
-* het totaal aantal getelde locaties binnen een meetcyclus.
 
-```{r overzichtTellingenlibellen3}
+```{r overzichtTellingenlibellen3, eval = FALSE}
+
+# In Tabel \@ref(tab:overzichtTellingenlibellen3) evalueren we de doelen voor de meetcyclus. De tabel geeft volgende informatie: 
+# 
+# * jaar in meetcyclus: het hoeveelste jaar binnen de meetcyclus t.o.v. de duur van de meetcyclus; 
+# * de doelen voor de meetcyclus: het aantal te tellen locaties voor de volledige meetcyclus; 
+# * doelbereik meetcyclus: de mate waarin de doelen voor de meetcyclus gehaald werden; 
+# * het totaal aantal getelde locaties binnen een meetcyclus.
 
 tabel_rapport %>%
   arrange(meetnet) %>%

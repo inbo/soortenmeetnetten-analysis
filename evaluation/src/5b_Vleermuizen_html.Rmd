@@ -275,7 +275,7 @@ locaties_opm_soortgroep %>%
 
 ## Verkenning van de ingevoerde aantallen
 
-```{r vleermuis, fig.cap= "Getelde aantallen per bezoek (grijze punten) en gemiddelde getelde aantallen per bezoek (rode punten) en het 95%-betrouwbaarheidsinterval"}
+```{r vleermuis, fig.cap= "Getelde aantallen per bezoek(grijze punten) en gemiddelde getelde aantallen per bezoek (rode punten) en het 95%-betrouwbaarheidsinterval"}
 
 aantallen_soort <- aantallen %>%
    filter(soortgroep %in% soortgroep_sel) %>%
@@ -285,12 +285,12 @@ aantallen_soort <- aantallen %>%
 aantallen_soort %>%
   filter(meetnet != "Vleermuizen - Wintertellingen") %>%
   mutate(taak = str_to_lower(taak)) %>%
-  filter(taak != "extra telling") %>%
-  ggplot(aes(x= taak, y = aantal)) +  
+  # filter(taak != "extra telling") %>%
+  ggplot(aes(x = jaar, y = aantal)) +  
   geom_point(alpha = 0.6, colour = inbo_grijs) +
   stat_summary(fun.data = "mean_cl_boot", colour = inbo_rood, size = 1, alpha = 0.8) +
-  facet_wrap(~ meetnet, scale = "free") +
-  labs(y = "Aantal getelde individuen", x = "Telling") +
-  theme(legend.position = "bottom") 
+  facet_wrap(~ meetnet, scales = "free") +
+  labs(y = "Aantal getelde individuen", x = "Jaar") +
+  theme(legend.position = "bottom", axis.text.x = element_text(angle = 45)) 
 
 ```

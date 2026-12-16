@@ -5,7 +5,7 @@
 # add jaardoelen for current year using the script 'update_jaardoelen.Rmd' in repo 'https://github.com/inbo/soortenmeetnetten-queries'
 # update year_evaluation and versie in this code block
 
-year_evaluation <- 2025
+year_evaluation <- 2026
 
 data_path <- fileman_up("soortenmeetnetten-queries")
 
@@ -261,29 +261,29 @@ aantallen_planten_bezoek <- get_counts_smp(species_group = "planten") %>%
   ungroup() %>%
   mutate(bron = "meetnetten.be")
 
-aantallen_planten_extern <- read_csv2("C:/Rprojecten/soortenmeetnetten-queries/output/controle_plantendata/plantenmeetnetten_migratie_2025.csv") %>%
-  mutate(datum = as.Date(datum, format = "%d/%m/%Y")) %>%
-  filter(!is.na(visit_id)) %>%
-  filter(!visit_id %in% aantallen_planten_bezoek$visit_id) %>%
-  group_by(meetnet, locatie, datum, visit_id) %>%
-  summarise(n_puntlocaties = n_distinct(x),
-            code_all = str_c(code, collapse = "-")) %>%
-  ungroup() %>%
-  mutate(bron = "waarnemingen.be",
-         track = FALSE) %>%
-  inner_join(select(bezoeken, visit_id), by = "visit_id")
-
-aantallen_planten_bezoek <- bind_rows(aantallen_planten_bezoek,
-                               aantallen_planten_extern)
+# aantallen_planten_extern <- read_csv2("C:/Rprojecten/soortenmeetnetten-queries/output/controle_plantendata/plantenmeetnetten_migratie_2025.csv") %>%
+#   mutate(datum = as.Date(datum, format = "%d/%m/%Y")) %>%
+#   filter(!is.na(visit_id)) %>%
+#   filter(!visit_id %in% aantallen_planten_bezoek$visit_id) %>%
+#   group_by(meetnet, locatie, datum, visit_id) %>%
+#   summarise(n_puntlocaties = n_distinct(x),
+#             code_all = str_c(code, collapse = "-")) %>%
+#   ungroup() %>%
+#   mutate(bron = "waarnemingen.be",
+#          track = FALSE) %>%
+#   inner_join(select(bezoeken, visit_id), by = "visit_id")
+# 
+# aantallen_planten_bezoek <- bind_rows(aantallen_planten_bezoek,
+#                                aantallen_planten_extern)
 
 bezoeken_planten <- bezoeken %>% 
   filter(soortgroep == "planten") %>%
-  filter(jaardoel |
-           locatie %in% c("Rielens Gebroekt (c5-17-41)", "Gulke Putten (d2-13-22+ d2-13-24)")) %>%
+  # filter(jaardoel |
+  #          locatie %in% c("Rielens Gebroekt (c5-17-41)", "Gulke Putten (d2-13-22+ d2-13-24)")) %>%
   left_join(locaties_metadata, by = c("meetnet", "locatie")) %>%
   mutate(is_sample_history = TRUE,
          is_sample = TRUE) %>%
-  left_join(select(aantallen_planten_bezoek, - hoofdteller), by = c("meetnet", "locatie", "datum", "visit_id")) %>%
+  left_join(select(aantallen_planten_bezoek, -hoofdteller), by = c("meetnet", "locatie", "datum", "visit_id")) %>%
   mutate(type_data = ifelse(is.na(track), "telling_nt_ingevoerd",
                             ifelse(track, "met_track", "zonder_track"))) %>%
   mutate(n_puntlocaties = ifelse(is.na(n_puntlocaties), 0, n_puntlocaties))
@@ -294,7 +294,7 @@ evaluatie_locaties_planten <- bezoeken_planten %>%
   group_by(soortgroep, meetnet, protocol, jaar, locatie, is_sample, is_sample_history, is_active) %>%
   summarise(n_bezoeken_totaal = n_distinct(visit_id),
             n_bezoeken_meetnetten = sum(bron == "meetnetten.be", na.rm = TRUE),
-            n_bezoeken_waarnemingen = sum(bron == "waarnemingen.be", na.rm =TRUE),
+            n_bezoeken_waarnemingen = sum(bron == "waarnemingen.be", na.rm = TRUE),
             n_bezoeken_aanteleveren = sum(is.na(bron)),
             n_bezoeken_track = sum(type_data == "met_track")) %>%
   ungroup() %>%
@@ -308,8 +308,8 @@ evaluatie_locaties_planten <- bezoeken_planten %>%
          voldoende_geteld_track = n_bezoeken_track >= 1
          ) %>%
   group_by(soortgroep, meetnet, protocol, locatie, meetcyclus) %>%
-  mutate(temp1 = rank(desc(voldoende_geteld_totaal)) *10  + rank(jaar),
-         temp2 = rank(desc(voldoende_geteld_track)) *10  + rank(jaar),
+  mutate(temp1 = rank(desc(voldoende_geteld_totaal)) * 10  + rank(jaar),
+         temp2 = rank(desc(voldoende_geteld_track)) * 10  + rank(jaar),
          voldoende_geteld_totaal_nieuw = ifelse((rank(temp1) == 1) & (voldoende_geteld_totaal == 1), 1, 0),
          voldoende_geteld_track_nieuw = ifelse((rank(temp2) == 1) & (voldoende_geteld_track == 1), 1, 0)
          ) %>%

@@ -45,6 +45,7 @@ In Tabel \@ref(tab:overzichtTellingenamfibieen1) evalueren we de jaardoelen. In 
 * het aantal voldoende getelde meetnetlocaties: dit zijn de locaties waar het aantal tellingen werd gehaald binnen de afgesproken telperiode, conform het protocol. Ook de tellingen die niet konden uitgevoerd worden door overmacht worden hiervoor meegrekend.
 * het aantal nieuw getelde meetnetlocaties binnen een meetcyclus: dit zijn het aantal voldoende getelde locaties die voor de eerste maal geteld werden in de meetcyclus.  
 
+*Gladde slang ontbreekt in de tabel, want nog geeen bezoeken ingevoerd in meetnetten.be*
 
 ```{r overzichtTellingenamfibieen1}
 
